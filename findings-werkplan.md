@@ -21,7 +21,7 @@ Tellingen zijn **na** lokale mutelist-filter (de Prowler-API past de mutelist ni
 | Severity | shared-infra | dev | uat | prod | Totaal |
 |---|---|---|---|---|---|
 | **CRITICAL** | 0 | 0 | 1 | 2 | **3** |
-| **HIGH** | 151 | 19 | 24 | 34 | **228** |
+| **HIGH** | 29 | 19 | 24 | 34 | **106** |
 | **MEDIUM** | 522 | 646 | 682 | 963 | **2813** |
 | **LOW** | 117 | 299 | 535 | 424 | **1375** |
 
@@ -30,9 +30,17 @@ Tellingen zijn **na** lokale mutelist-filter (de Prowler-API past de mutelist ni
 | Severity | shared-infra | dev | uat | prod | Totaal |
 |---|---|---|---|---|---|
 | **CRITICAL** | 3 | 14 | 14 | 12 | **43** |
-| **HIGH** | 100 | 228 | 265 | 293 | **886** |
+| **HIGH** | 222 | 228 | 265 | 293 | **1008** |
 | **MEDIUM** | 2 | 0 | 0 | 0 | **2** |
 | **LOW** | 0 | 0 | 0 | 0 | **0** |
+
+### Tijdelijke mutes
+
+Mutes met een `Expiration_Date`. Na die datum vervalt de mute automatisch en komen de findings terug in dit werkplan.
+
+| Account | Check | Vervalt | Status | Reden |
+|---|---|---|---|---|
+| shared-infra | `ec2_ebs_snapshots_encrypted` | 2026-12-21 | over 91 d | 122 historische onversleutelde snapshots; apart traject, zie ebs-encryptie-plan.md |
 
 ## CRITICAL — direct opvolgen (3 actief)
 
@@ -48,13 +56,12 @@ Actieve CRITICAL-findings na mutelist. Hoogste prioriteit: per resource beslisse
   - resource: `inbo-shop-prod-stripe-webhook`
   - Potential secrets found in Lambda function inbo-shop-prod-stripe-webhook code -> node_modules/@types/node/url.d.ts: URI with Username and Secret on line 425; node_modules/stripe/cjs/crypto/CryptoProvider.js: Generic Secret on line 14, Generic Secret on line 15, Generic Secret on line 28, Generic Secret on line 29; node_modules/stripe/esm/crypto/CryptoProvider.js: Generic Secret on line 11, Generic Secret on line 12, Generic Secret on line 25, Generic Secret on line 26; node_modules/stripe/types/crypto/crypto.d.ts: Generic Secret on line 17, Generic Secret on line 18.
 
-## HIGH actieplan (228 actieve findings)
+## HIGH actieplan (106 actieve findings)
 
 Gegroepeerd per aanpak. Per check het aantal actieve HIGH-findings en de aanpak.
 
 ### Live-account / CLI-actie (niet via Terraform-code)
 
-- **`ec2_ebs_snapshots_encrypted`** (122) — Bulk re-encrypt (copy-with-encryption + delete oude). Default EBS-encryptie staat al aan in TF.
 - **`route53_domains_transferlock_enabled`** (1) — Eenmalige toggle via Route53 Domains.
 - **`ec2_ebs_volume_encryption`** (1) — Legacy volumes re-encrypten; default encryptie staat al aan.
 
@@ -81,10 +88,6 @@ Gegroepeerd per aanpak. Per check het aantal actieve HIGH-findings en de aanpak.
 ---
 
 ## HIGH per check — detail (actieve resources)
-
-### `ec2_ebs_snapshots_encrypted` — 122 (CLI)
-
-- **shared-infra** (122): snap-0009b0d5494fc69fc, snap-001535c3b0a001909, snap-00174b38b8d971c67, snap-007ed2f6d9683664b, snap-00934af03e517f19b, snap-009a6d30e0f3c92a8, snap-00a3faecae7b9bc9b, snap-00c26e7860291ee94, snap-00e94466cd4062c75, snap-00ee8dfb140160a17, snap-0111f8c47d5eab8c9, snap-013d2d495bc3b7c02, snap-014a03e847a4bc167, snap-0160e5a431cd8387d, snap-016162e4f5e463c89, snap-01821b7e41b79c2ca, snap-018dcd806e969ec67, snap-019ba279d09c16543, snap-0200956b2661e512d, snap-0230a90f20fac8066, snap-023f5633651132a8b, snap-026d2612eb18db84f, snap-027892560f4768788, snap-02e5f5786bef12c71, snap-030fa39cd5bae361c, ... +97 meer
 
 ### `ecs_task_definitions_containers_readonly_access` — 21 (REVIEW)
 

@@ -2,7 +2,7 @@
 
 Dit document beschrijft waarom bepaalde Prowler findings gemute zijn als accepted risk.
 
-Laatst bijgewerkt: 2026-06-30
+Laatst bijgewerkt: 2026-09-21
 
 ---
 
@@ -193,6 +193,32 @@ Zelfde patroon als de bestaande `guardduty_delegated_admin_enabled_all_regions`-
 ---
 
 ## Account `347082780157`
+
+### `ec2_ebs_snapshots_encrypted` — **TIJDELIJK, vervalt 2026-12-21**
+**Gemute voor:** `snap-*` in `eu-west-1` (toegevoegd 2026-09-21)
+**Aantal:** 122 findings — 54% van alle actieve HIGH vóór deze mute.
+**Reden:** Dit is **geen accepted risk maar een tijdelijke onderdrukking.** Het gaat om
+historische snapshots van vóór het moment dat default-EBS-encryptie aan stond. Ze zijn niet
+in-place te versleutelen: elke snapshot moet gekopieerd worden mét encryptie, waarna de oude
+verwijderd wordt. Dat is een apart traject met eigen plan (`ebs-encryptie-plan.md`) en het
+overheerste intussen elke HIGH-rapportage, waardoor de 106 overige findings wegvielen in de
+ruis.
+
+**Waarom met een vervaldatum.** `Expiration_Date` is een **INBO-lokale uitbreiding** —
+Prowler kent dit veld niet. Dat kan hier, omdat de mutelist nergens naar Prowler geupload
+wordt: `inbo-aws-prowler-terraform` refereert er niet aan en de API past hem niet toe.
+`generate_werkplan.py` doet het filteren lokaal en negeert een mute zodra de datum verstreken
+is. Na 2026-12-21 komen deze 122 findings dus vanzelf terug in het werkplan, zonder dat
+iemand eraan moet denken. Tot die tijd staan ze in de sectie "Tijdelijke mutes" bovenaan het
+werkplan, dus ze zijn niet uit beeld.
+
+> **Let op bij het beoordelen:** deze mute dekt ook *nieuwe* onversleutelde snapshots in
+> shared-infra, want het patroon is `snap-*`. Dat is aanvaardbaar zolang de default-encryptie
+> in Terraform aan staat — nieuwe snapshots horen dan versleuteld te zijn — maar het is wél
+> de reden om de vervaldatum niet zomaar te verlengen.
+
+**Herzien:** vóór 2026-12-21, samen met `ebs-encryptie-plan.md`. Let erop dat de teller van
+122 uit de scan van 2026-07-12 komt; shared-infra wordt sindsdien niet meer gescand.
 
 ### `rds_instance_transport_encrypted`
 **Gemute voor:** `inbo-utility-shared-infra` in `eu-west-1`

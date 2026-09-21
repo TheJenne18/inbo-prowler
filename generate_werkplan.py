@@ -22,14 +22,38 @@ def parse_uid(uid):
 
 def am(v, ps): return any(fnmatch.fnmatch(v, p) for p in ps)
 
-def make_muter(ml):
+def make_muter(ml, vandaag=None):
+    """Bouwt de mute-functie en verzamelt de status van tijdelijke mutes.
+
+    `Expiration_Date` is een INBO-lokale uitbreiding: Prowler zelf kent dit veld niet.
+    Dat mag, want de mutelist wordt nergens naar Prowler geupload — `generate_werkplan.py`
+    past hem lokaal toe. Een vervallen mute telt niet meer mee, zodat de findings vanzelf
+    terugkomen in plaats van stilletjes te blijven hangen.
+    """
     accounts = ml['Mutelist']['Accounts']
+    vandaag = vandaag or datetime.date.today()
+    tijdelijk = []   # (account, check, vervaldatum, dagen_resterend, description)
+
+    for ma, body in accounts.items():
+        for chk, s in (body.get('Checks') or {}).items():
+            ed = s.get('Expiration_Date')
+            if not ed: continue
+            dt = ed if isinstance(ed, datetime.date) else datetime.date.fromisoformat(str(ed))
+            tijdelijk.append((ma, chk, dt, (dt - vandaag).days, s.get('Description', '')))
+
+    def verlopen(s):
+        ed = s.get('Expiration_Date')
+        if not ed: return False
+        dt = ed if isinstance(ed, datetime.date) else datetime.date.fromisoformat(str(ed))
+        return dt < vandaag
+
     def muted(acct, chk, reg, res):
         for ma, body in accounts.items():
             if ma != '*' and ma != acct: continue
             checks = body.get('Checks', {})
             if chk not in checks: continue
             s = checks[chk]
+            if verlopen(s): continue
             if not am(reg, s.get('Regions', ['*'])): continue
             if not am(res, s.get('Resources', ['*'])): continue
             exc = s.get('Exceptions') or {}
@@ -37,6 +61,8 @@ def make_muter(ml):
             if exc.get('Regions') and am(reg, exc['Regions']): continue
             return True
         return False
+
+    muted.tijdelijk = sorted(tijdelijk, key=lambda x: x[2])
     return muted
 
 # check_id -> (categorie, korte notitie)
@@ -133,6 +159,23 @@ def main():
     P("## Totaaloverzicht (actief, na mutelist)\n")
     sevtable("Actieve findings", active)
     sevtable("Gemute findings (in mutelist.yaml)", muted_c)
+
+    if getattr(muted, 'tijdelijk', None):
+        P("### Tijdelijke mutes\n")
+        P("Mutes met een `Expiration_Date`. Na die datum vervalt de mute automatisch en "
+          "komen de findings terug in dit werkplan.\n")
+        P("| Account | Check | Vervalt | Status | Reden |")
+        P("|---|---|---|---|---|")
+        for ma, chk, dt, dagen, desc in muted.tijdelijk:
+            naam = ALIAS.get(ma, ma if ma != '*' else 'alle')
+            if dagen < 0:
+                st = f"**VERVALLEN** ({-dagen} d geleden)"
+            elif dagen <= 14:
+                st = f"**verloopt bijna** ({dagen} d)"
+            else:
+                st = f"over {dagen} d"
+            P(f"| {naam} | `{chk}` | {dt.isoformat()} | {st} | {desc} |")
+        P("")
 
     if crit_active:
         P(f"## CRITICAL — direct opvolgen ({len(crit_active)} actief)\n")

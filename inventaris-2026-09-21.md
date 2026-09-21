@@ -12,10 +12,10 @@ toe, `generate_werkplan.py` doet dat lokaal.
 
 | | AWS (4 accounts) | GitHub (`inbo`) | Totaal |
 |---|---|---|---|
-| Actieve findings | **4.419** | **9.201** | **13.620** |
+| Actieve findings | **4.297** | **9.201** | **13.498** |
 | Waarvan CRITICAL | 3 | 0 | **3** |
-| Waarvan HIGH | 228 | 5.180 | **5.408** |
-| Onderdrukt via mutelist | 931 | 0 | 931 |
+| Waarvan HIGH | 106 | 5.180 | **5.286** |
+| Onderdrukt via mutelist | 1.053 | 0 | 1.053 |
 | Ruw uit scan | 5.350 | 9.201 | 14.551 |
 
 > GitHub levert twee derde van alle findings en wordt door de mutelist **niet** geraakt —
@@ -30,9 +30,11 @@ Vijf zaken die aandacht vragen in het overleg:
 2. **Het aantal CRITICAL daalde van 7 naar 3, maar dat is grotendeels géén oplossing.**
    Vier VBP-Solr-findings verdwenen uit de scan terwijl de onderliggende Terraform-code
    ongewijzigd is. Zie §4.
-3. **Van de 228 HIGH zijn er 122 (54%) één enkel thema** — onversleutelde EBS-snapshots in
-   shared-infra — en die teller komt uit de verouderde scan.
-4. **Een kwart van alle AWS-findings (1.095, 24,8%) gaat over regio's waar INBO niets
+3. **122 EBS-snapshot-findings zijn op 2026-09-21 tijdelijk gemute** tot 2026-12-21. Ze
+   vormden 54% van alle HIGH en overheersten elke rapportage. Het is een apart traject, geen
+   accepted risk — de mute vervalt automatisch. Daardoor gaat HIGH van 228 naar **106**, wat
+   het werkelijke werk zichtbaar maakt. Zie §5.1.
+4. **Een kwart van alle AWS-findings (1.095, 25,5%) gaat over regio's waar INBO niets
    draait.** Op te ruimen met een gerichte mutelist-uitbreiding, mits zorgvuldig
    uitgevoerd. Zie §6.
 5. **Goed nieuws op GitHub:** de enige CRITICAL uit het actiedocument van mei —
@@ -111,10 +113,10 @@ is, zijn alle shared-infra- én GitHub-cijfers in dit document **niet actueel**.
 | Severity | shared-infra* | dev | uat | prod | **Totaal** |
 |---|---|---|---|---|---|
 | CRITICAL | 0 | 0 | 1 | 2 | **3** |
-| HIGH | 151 | 19 | 24 | 34 | **228** |
+| HIGH | 29 | 19 | 24 | 34 | **106** |
 | MEDIUM | 522 | 646 | 682 | 963 | **2.813** |
 | LOW | 117 | 299 | 535 | 424 | **1.375** |
-| **Totaal** | **790** | **964** | **1.242** | **1.423** | **4.419** |
+| **Totaal** | **668** | **964** | **1.242** | **1.423** | **4.297** |
 
 \* shared-infra = stand 2026-07-12, zie §2.
 
@@ -123,10 +125,11 @@ is, zijn alle shared-infra- én GitHub-cijfers in dit document **niet actueel**.
 | Severity | shared-infra | dev | uat | prod | **Totaal** |
 |---|---|---|---|---|---|
 | CRITICAL | 3 | 14 | 14 | 12 | **43** |
-| HIGH | 100 | 228 | 265 | 293 | **886** |
+| HIGH | 222 | 228 | 265 | 293 | **1.008** |
 | MEDIUM | 2 | 0 | 0 | 0 | **2** |
 
-De mutelist onderdrukt 931 findings, elk met verantwoording in `mutelist-verantwoording.md`.
+De mutelist onderdrukt 1.053 findings, elk met verantwoording in `mutelist-verantwoording.md`.
+**Daarvan zijn er 122 tijdelijk**, met een vervaldatum (zie §5.1).
 Het grootste deel zijn geverifieerde false positives (Spring Boot-JDBC-URL's zonder
 credentials, library-ruis in `node_modules`) en organisatorisch niet-oplosbare checks
 (delegated admin vanuit een member-account geeft `AccessDeniedException`).
@@ -134,7 +137,8 @@ credentials, library-ruis in `node_modules`) en organisatorisch niet-oplosbare c
 ### Alleen de actief gescande omgevingen
 
 Laat je shared-infra buiten beschouwing, dan is de actuele stand over dev/uat/prod:
-**3 CRITICAL en 77 HIGH.**
+**3 CRITICAL en 77 HIGH.** Die 77 is nu ook 73% van het totaal, in plaats van een derde —
+de snapshot-mute haalt de vertekening weg.
 
 ---
 
@@ -193,11 +197,11 @@ verantwoording, net als de andere library-ruis-findings.
 
 ---
 
-## 5. HIGH — 228 actief, per thema en per omgeving
+## 5. HIGH — 106 actief, per thema en per omgeving
 
 | Check | shared-infra* | dev | uat | prod | Tot | Eigenaar / status |
 |---|---|---|---|---|---|---|
-| `ec2_ebs_snapshots_encrypted` | 122 | 0 | 0 | 0 | **122** | Jens — plan klaar, teller uit juli-scan |
+| ~~`ec2_ebs_snapshots_encrypted`~~ | *(122)* | 0 | 0 | 0 | *tijdelijk gemute* | Jens — vervalt 2026-12-21, zie §5.1 |
 | `ecs_task_definitions_containers_readonly_access` | 0 | 4 | 7 | 10 | **21** | gedeeld — zie §5.2 |
 | `iam_user_with_temporary_credentials` | 6 | 3 | 4 | 7 | **20** | strategisch |
 | `iam_user_hardware_mfa_enabled` | 6 | 3 | 4 | 7 | **20** | strategisch |
@@ -217,14 +221,38 @@ verantwoording, net als de andere library-ruis-findings.
 
 \* alle shared-infra-kolommen komen uit de scan van 2026-07-12.
 
-### 5.1 EBS-snapshots (122) — grootste post
+### 5.1 EBS-snapshots (122) — tijdelijk gemute tot 2026-12-21
 
 Volledig in shared-infra. Plan staat in `ebs-encryptie-plan.md`. Standaard-EBS-encryptie
 staat al aan in Terraform; dit zijn historische snapshots die via copy-with-encryption
 hercodeerd en daarna verwijderd moeten worden. Voortgang tot nu toe: ckan prod afgerond,
 bastion shared-infra (`vol-041c79923a0b2088e`) nog niet.
 
-> Deze teller is 71 dagen oud. Het werkelijke aantal kan intussen anders liggen.
+**Op 2026-09-21 tijdelijk gemute.** Ze waren 54% van alle HIGH en overheersten elke
+rapportage; de 106 overige findings vielen erin weg. Dit is uitdrukkelijk **geen accepted
+risk** — het is een apart traject dat los loopt van de rest.
+
+De mute heeft een **vervaldatum** en verloopt automatisch:
+
+```yaml
+ec2_ebs_snapshots_encrypted:
+  Regions: [eu-west-1]
+  Resources: ['snap-*']
+  Expiration_Date: '2026-12-21'
+  Description: '122 historische onversleutelde snapshots; apart traject, zie ebs-encryptie-plan.md'
+```
+
+`Expiration_Date` is een **INBO-lokale uitbreiding** — Prowler kent dit veld niet. Dat kan,
+omdat de mutelist nergens naar Prowler geupload wordt: `inbo-aws-prowler-terraform`
+refereert er niet aan en de API past hem niet toe. `generate_werkplan.py` filtert lokaal en
+negeert een mute zodra de datum verstreken is. Na 2026-12-21 komen deze findings vanzelf
+terug, zonder dat iemand eraan moet denken. Tot dan staan ze in de sectie
+**"Tijdelijke mutes"** bovenaan `findings-werkplan.md` — onderdrukt, niet onzichtbaar.
+
+> **Twee kanttekeningen.** Het patroon is `snap-*`, dus ook *nieuwe* onversleutelde
+> snapshots in shared-infra vallen eronder. Aanvaardbaar zolang default-encryptie in
+> Terraform aan staat, maar wel de reden om de datum niet zomaar te verlengen. En: de teller
+> van 122 komt uit de scan van 2026-07-12 — shared-infra wordt sindsdien niet gescand (§2.1).
 
 ### 5.2 Read-only root filesystem (21)
 
@@ -289,6 +317,76 @@ eu-west-1 opnieuw toegewezen krijgt, bedient `alert.riparias.be`. Uit de juli-sc
 Dezelfde check-regio bevat ook `route53_domains_transferlock_enabled` op
 `neobiota2026.org`: transfer lock staat uit. Eenmalige toggle in Route53 Domains.
 
+### 5.7 Alternatieve snede: HIGH per project
+
+Dezelfde findings, maar gegroepeerd naar wie ze moet oplossen in plaats van naar check.
+De 122 gemute snapshots staan er doorstreept bij, zodat de verhouding zichtbaar blijft.
+
+| Project | shared-infra* | dev | uat | prod | **Tot** | Waarover het gaat |
+|---|---|---|---|---|---|---|
+| ~~*Platform — EBS-snapshots*~~ | *(122)* | 0 | 0 | 0 | *gemute* | tijdelijk onderdrukt tot 2026-12-21 (§5.1) |
+| **VBP** | 0 | 9 | 10 | 12 | **31** | rootfs, confused deputy, 3 service-users |
+| *Platform — netwerk* | 5 | 6 | 4 | 4 | **19** | NACLs, VPC-endpoints, security groups |
+| **Riparias** | 1 | 0 | 4 | 4 | **9** | rootfs op 4 containers + dangling DNS |
+| **VertiGIS / ArcGIS** | 0 | 0 | 0 | 6 | **6** | 3 IAM-users met access keys |
+| *Platform — IAM/audit* | 2 | 1 | 1 | 1 | **5** | `inbo-auditor-role` + boundary |
+| **Persoonlijke IAM-users** | 2 | 0 | 2 | 0 | **4** | 2 personen met access keys |
+| **Bookstack** | 0 | 1 | 1 | 1 | **3** | RDS-master-secret zonder rotatie |
+| *Platform — EBS-volumes* | 3 | 0 | 0 | 0 | **3** | bastion onversleuteld + 2 zonder snapshot |
+| *Platform — monitoring* | 1 | 1 | 0 | 0 | **2** | Security Hub staat uit |
+| **Utility** | 2 | 0 | 0 | 0 | **2** | backup plan + secret-rotatie |
+| **OTOBO** | 2 | 0 | 0 | 0 | **2** | SES-SMTP-user |
+| **Pure / Elsevier-sync** | 2 | 0 | 0 | 0 | **2** | sync-user |
+| **N2K-monitoring** | 2 | 0 | 0 | 0 | **2** | S3-user |
+| **AppSheet** | 2 | 0 | 0 | 0 | **2** | S3-user |
+| **Aloft** | 2 | 0 | 0 | 0 | **2** | ECR-deployment-user |
+| **Watervogels** | 0 | 0 | 2 | 0 | **2** | rootfs + confused deputy |
+| **Keycloak (centraal)** | 0 | 0 | 0 | 2 | **2** | SMTP-user |
+| **Shop** | 0 | 0 | 0 | 2 | **2** | confused deputy ×2 |
+| **Watina** | 0 | 1 | 0 | 0 | **1** | rootfs (fix wacht op apply) |
+| **Neobiota 2026** | 1 | 0 | 0 | 0 | **1** | transfer lock uit |
+| **Snipe-IT** | 1 | 0 | 0 | 0 | **1** | geen backup plan |
+| **SOC-dashboard** | 1 | 0 | 0 | 0 | **1** | confused deputy (Lambda@Edge) |
+| **DAM** | 0 | 0 | 0 | 1 | **1** | RDS-secret zonder rotatie |
+| **Rattenapp** | 0 | 0 | 0 | 1 | **1** | confused deputy |
+
+\* shared-infra = juli-data. *Cursief* = platformbreed, geen projecteigenaar.
+
+**Wat dit laat zien.** Na aftrek van de gemute snapshots en 29 platformfindings blijven er
+**77 findings met een projecteigenaar** — van de 106 actieve HIGH. Daarvan zit **31 bij VBP** — dat is 40%. VBP plus
+Riparias samen is 40 van de 77, meer dan de helft.
+
+De staart is lang en ondiep: elf projecten hebben 1 of 2 findings, en die zijn bijna allemaal
+van hetzelfde type — één IAM-service-account met access keys in plaats van een role. Dat is
+geen elf losse problemen maar één patroon.
+
+#### Waarom per check
+
+| Check | Waarom het faalt |
+|---|---|
+| `ec2_ebs_snapshots_encrypted` *(gemute)* | Snapshots van vóór default-EBS-encryptie. AWS kan niet in-place versleutelen: kopiëren mét encryptie, daarna de oude verwijderen. |
+| `ecs_task_definitions_containers_readonly_access` | `readonlyRootFilesystem` staat niet op `true` in de task definition. Een container kan dus zijn eigen filesystem schrijven. |
+| `iam_user_with_temporary_credentials` | Een IAM-user met langlevende access keys in plaats van tijdelijke STS-credentials via een role. |
+| `iam_user_hardware_mfa_enabled` | Zelfde users: geen hardware-MFA. Voor service-accounts per definitie onmogelijk — die horen geen user te zijn. |
+| `vpc_endpoint_connections_trust_boundaries` | De endpoint-policy laat principals buiten het eigen account toe. |
+| `ec2_networkacl_allow_ingress_any_port` | De default-NACL van de VPC-module laat alle inkomend verkeer toe; er zijn geen eigen NACL-regels. |
+| `iam_role_cross_service_confused_deputy_prevention` | Assume role policy met een `Service`-principal zonder `aws:SourceAccount`. Elke andere tenant die de ARN kent kan de service vragen de rol aan te nemen. |
+| `secretsmanager_automatic_rotation_enabled` | RDS-master-secret zonder automatische rotatie. |
+| `iam_role_cross_account_readonlyaccess_policy` | De beheerde policy `ReadOnlyAccess` is cross-account gekoppeld; die is breder dan meestal bedoeld. |
+| `securityhub_enabled` | Security Hub staat uit in eu-west-1. |
+| `rds_instance_protected_by_backup_plan` | De instance valt onder geen enkel AWS Backup-plan. |
+| `ec2_securitygroup_allow_ingress_from_internet_to_any_port` | Security group met `0.0.0.0/0` op alle poorten. |
+| `ec2_ebs_volume_snapshots_exists` | Volume zonder enige snapshot. |
+| `route53_domains_transferlock_enabled` | Transfer lock uit: het domein kan zonder extra drempel weggetransfereerd worden. |
+| `route53_dangling_ip_subdomain_takeover` | A-record wijst naar een IP dat INBO niet meer bezit. |
+| `iam_no_custom_policy_permissive_role_assumption` | Custom policy staat een te brede `sts:AssumeRole` toe. |
+| `ec2_ebs_volume_encryption` | Volume van vóór default-encryptie. |
+
+> **Nog niet toegewezen:** de 122 EBS-snapshots staan hier als platformpost omdat de
+> fetch-JSON geen tags bewaart. Via de `/resources`-endpoint zijn ze wél te herleiden naar
+> hun bronvolume (`metadata.volume`) en dus naar een project. Dat vraagt een ontgrendelde
+> 1Password-sessie; zie de noot onderaan §5.
+
 ---
 
 ## 6. MEDIUM en LOW — 4.188
@@ -311,10 +409,10 @@ Geen actielijst, wel het beeld. De top van de MEDIUM-findings:
 | Severity | Buiten eu-west-1 | Aandeel van alle actieve |
 |---|---|---|
 | CRITICAL | 0 | — |
-| HIGH | 2 | 0,9% |
+| HIGH | 2 | 1,9% |
 | MEDIUM | 723 | 25,7% |
 | LOW | 370 | 26,9% |
-| **Totaal** | **1.095** | **24,8%** |
+| **Totaal** | **1.095** | **25,5%** |
 
 Geverifieerd: de scandata bevat exact **17 regio's**, en checks als `inspector2_is_enabled`
 geven precies één finding per regio per account. Dit zijn regio-brede checks die afgaan op
@@ -452,6 +550,7 @@ achterstand per project.
 |---|---|---|---|
 | CRITICAL actief | 7 | 3 | −4 (detectie, geen fix — §4.1) |
 | HIGH actief | 232 | 228 | −4 |
+| HIGH na snapshot-mute | — | **106** | −122 (onderdrukt, niet opgelost) |
 | Gemute CRITICAL | 18 → 43 | 43 | — |
 
 De vorige sessie deed het zware werk: 31 → 7 CRITICAL en 284 → 232 HIGH, vrijwel volledig
@@ -480,13 +579,14 @@ dus de huidige stand kan gunstiger zijn dan hier getoond.
 1. shared-infra **en** de GitHub-provider opnieuw laten scannen — eerst uitzoeken waarom de
    worker sinds de 5.33.1-upgrade geen scans meer oppakt en waarom er een GitHub-scan in
    `executing` blijft hangen. Zolang dit open staat zijn twee van de vijf providers
-   ongemeten: samen 9.991 van de 13.620 bekende findings (73%), allemaal juli-data.
+   ongemeten: samen 9.869 van de 13.498 bekende findings (73%), allemaal juli-data.
 
 **Eigen werk, afrondbaar**
 2. Watervogels-PR #3 laten reviewen en applyen (1 HIGH).
 3. Security Hub uitrollen in dev en shared-infra (2 HIGH).
 4. Handler-code van de 2 shop-lambdas nalezen en daarna muten (2 CRITICAL).
 5. Bastion shared-infra EBS-volume hercoderen (1 HIGH).
+   *De 122 snapshots zijn tijdelijk gemute tot 2026-12-21 — herzien vóór die datum (§5.1).*
 6. Watina-app v1.2.1 applyen (1 HIGH).
 
 **Bij anderen beleggen**
