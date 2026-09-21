@@ -1,6 +1,7 @@
 # Prowler-inventaris INBO — stand 2026-09-21
 
-**Bron:** Prowler self-hosted (`prowler.inbo.be`), scans van 2026-09-19.
+**Bron:** Prowler self-hosted (`prowler.inbo.be`), 5 providers: 4 AWS-accounts + de
+GitHub-organisatie `inbo`. AWS-scans van 2026-09-19, GitHub van 2026-07-12.
 **Filter:** alle tellingen zijn **actief na mutelist** — de Prowler-API past de mutelist niet
 toe, `generate_werkplan.py` doet dat lokaal.
 **Opgesteld voor:** overleg informatieveiligheid 2026-09-22.
@@ -9,39 +10,52 @@ toe, `generate_werkplan.py` doet dat lokaal.
 
 ## 1. Managementsamenvatting
 
-| | Aantal |
-|---|---|
-| Actieve findings totaal | **4.419** |
-| Waarvan CRITICAL | **3** |
-| Waarvan HIGH | **228** |
-| Onderdrukt via mutelist (verantwoord) | 931 |
-| Ruwe findings uit scan | 5.350 |
+| | AWS (4 accounts) | GitHub (`inbo`) | Totaal |
+|---|---|---|---|
+| Actieve findings | **4.419** | **9.201** | **13.620** |
+| Waarvan CRITICAL | 3 | 0 | **3** |
+| Waarvan HIGH | 228 | 5.180 | **5.408** |
+| Onderdrukt via mutelist | 931 | 0 | 931 |
+| Ruw uit scan | 5.350 | 9.201 | 14.551 |
 
-Vier zaken die aandacht vragen in het overleg:
+> GitHub levert twee derde van alle findings en wordt door de mutelist **niet** geraakt —
+> die is AWS-only. Maar de aard verschilt fundamenteel: het zijn 19 checks over 617
+> repository's, geen 9.201 losse problemen. Zie §7.
 
-1. **Eén van de vier accounts wordt al 71 dagen niet meer gescand** (`inbo-shared-infra`).
-   De cijfers voor dat account zijn een momentopname van 2026-07-12. Dat is een blinde vlek,
-   geen "0 findings". Zie §2.
+Vijf zaken die aandacht vragen in het overleg:
+
+1. **Twee van de vijf providers scannen niet meer sinds half juli** — `inbo-shared-infra`
+   (71 dagen) en de GitHub-organisatie `inbo` (71 dagen). Beide cijferreeksen zijn een
+   momentopname van 2026-07-12. Dat is een blinde vlek, geen "0 findings". Zie §2.
 2. **Het aantal CRITICAL daalde van 7 naar 3, maar dat is grotendeels géén oplossing.**
    Vier VBP-Solr-findings verdwenen uit de scan terwijl de onderliggende Terraform-code
    ongewijzigd is. Zie §4.
 3. **Van de 228 HIGH zijn er 122 (54%) één enkel thema** — onversleutelde EBS-snapshots in
    shared-infra — en die teller komt uit de verouderde scan.
-4. **Een kwart van alle findings (1.095, 24,8%) gaat over regio's waar INBO niets draait.**
-   Op te ruimen met een gerichte mutelist-uitbreiding, mits zorgvuldig uitgevoerd. Zie §6.
+4. **Een kwart van alle AWS-findings (1.095, 24,8%) gaat over regio's waar INBO niets
+   draait.** Op te ruimen met een gerichte mutelist-uitbreiding, mits zorgvuldig
+   uitgevoerd. Zie §6.
+5. **Goed nieuws op GitHub:** de enige CRITICAL uit het actiedocument van mei —
+   organisatie-brede 2FA — staat nu op PASS. Zie §7.
 
 ---
 
-## 2. Blinde vlek: shared-infra wordt niet meer gescand
+## 2. Blinde vlek: twee providers scannen niet meer
 
-| Account | Laatste completed scan | Ouderdom |
-|---|---|---|
-| inbo-dev | 2026-09-19 | 2 dagen |
-| inbo-uat | 2026-09-19 | 2 dagen |
-| inbo-prod | 2026-09-19 | 2 dagen |
-| **inbo-shared-infra** | **2026-07-12** | **71 dagen** |
+| Provider | Type | Laatste completed scan | Ouderdom |
+|---|---|---|---|
+| inbo-dev | aws | 2026-09-19 | 2 dagen |
+| inbo-uat | aws | 2026-09-19 | 2 dagen |
+| inbo-prod | aws | 2026-09-19 | 2 dagen |
+| **inbo-shared-infra** | aws | **2026-07-12** | **71 dagen** |
+| **inbo-github** | github | **2026-07-12** | **71 dagen** |
 
-Wat de API toont voor shared-infra:
+Beide vielen stil op **dezelfde dag**, 12 juli. Dat maakt een toevallige samenloop
+onwaarschijnlijk en wijst op één gemeenschappelijke oorzaak in de self-hosted deployment.
+
+### 2.1 shared-infra — scans worden nooit opgepakt
+
+Wat de API toont:
 
 | Tijdstip | Trigger | Status |
 |---|---|---|
@@ -60,13 +74,33 @@ Ook `connection.last_checked_at` staat voor shared-infra op **2026-07-13**, tege
 2026-09-20 voor de andere drie. Het veld `connected: true` is dus een verouderde waarde,
 geen actuele bevestiging.
 
+### 2.2 GitHub — een scan hangt sinds 13 juli in `executing`
+
+| Tijdstip | Trigger | Status |
+|---|---|---|
+| 2026-07-12 15:50 | scheduled | `completed` — laatste geslaagde scan (617 resources) |
+| 2026-07-13 15:50 | scheduled | **`executing`, progress 0** — vastgelopen halverwege |
+| 2026-07-15 14:34 | scheduled | `available` — nooit gestart |
+| 2026-07-15 14:34 | scheduled | `scheduled` |
+| daarna | — | **niets meer** |
+
+Het verschil met shared-infra is veelzeggend: hier heeft een worker de scan **wél**
+opgepakt (`executing`) en is er vervolgens mee gestopt. Zo'n blijvend hangende taak
+blokkeert doorgaans de volgende scans voor dezelfde provider.
+
+`connection.last_checked_at` staat op 2026-07-14.
+
+### 2.3 Oorzaak en actie
+
 **Vermoedelijke oorzaak:** de datum valt samen met de Prowler-upgrade naar 5.33.1
 (commit `1664883`), waarvan in de vorige sessie is genoteerd dat de apply-status nooit
-opnieuw geverifieerd is. Dit is een hypothese, nog niet bevestigd.
+opnieuw geverifieerd is. Twee providers die op dezelfde dag stilvallen — één met een taak
+die blijft hangen in `executing` — past bij een worker die na de upgrade niet correct
+herstart is. Dit is een hypothese, nog niet bevestigd.
 
-**Actie:** oorzaak opzoeken in de self-hosted deployment (worker/celery-queue voor deze
-provider) en een verse scan draaien. Zolang dat niet gebeurd is, zijn alle shared-infra-
-cijfers hieronder **niet actueel**.
+**Actie:** oorzaak opzoeken in de self-hosted deployment (worker/celery-queue), de hangende
+`executing`-scan opruimen en beide providers opnieuw laten scannen. Zolang dat niet gebeurd
+is, zijn alle shared-infra- én GitHub-cijfers in dit document **niet actueel**.
 
 ---
 
@@ -326,7 +360,93 @@ Na aftrek van de regio-ruis blijven twee groepen over die de moeite lonen:
 
 ---
 
-## 7. Wat er veranderde sinds 2026-09-07
+---
+
+## 7. GitHub-organisatie `inbo` — 9.201 findings over 617 repository's
+
+**Belangrijke nuance vooraf.** 9.201 klinkt als twee derde van het hele probleem, maar het
+zijn **19 checks** uitgesmeerd over **617 repository's**. Vermenigvuldig een organisatiebrede
+instelling die ontbreekt met 616 repo's en je hebt 616 findings — één beslissing, niet 616
+problemen. De mutelist raakt dit niet: die is AWS-only, alle 9.201 staan op `muted: false`.
+
+Scan van 2026-07-12: 9.201 FAIL tegenover 2.164 PASS.
+
+### 7.1 Wat er op organisatieniveau staat
+
+| Check | Sev | Status |
+|---|---|---|
+| `organization_members_mfa_required` | CRITICAL | **PASS** — opgelost sinds mei |
+| `organization_default_repository_permission_strict` | HIGH | PASS |
+| `organization_repository_deletion_limited` | HIGH | PASS |
+| `organization_repository_creation_limited` | HIGH | **FAIL** |
+| `organization_verified_badge` | MEDIUM | **FAIL** |
+
+Het actiedocument `prowler-scripts/inbo-github-rollout/02-actiedocument-inbo-github.md`
+(mei 2026) opende met 1 CRITICAL: organisatie-brede 2FA niet afgedwongen. **Die staat nu op
+PASS.** Dat is de duidelijkste vooruitgang in dit hele rapport en mag in het overleg genoemd
+worden.
+
+Resteert op organisatieniveau: repository-creatie beperken tot owners (HIGH) en de verified
+badge aanvragen (MEDIUM). Beide zijn eenmalige instellingen door een organization owner.
+
+### 7.2 Repository-checks — de 9.199 overige
+
+| Check | Sev | Repo's | % |
+|---|---|---|---|
+| `repository_immutable_releases_enabled` | HIGH | 616 | 99,8% |
+| `repository_default_branch_requires_signed_commits` | HIGH | 616 | 99,8% |
+| `repository_default_branch_requires_linear_history` | LOW | 616 | 99,8% |
+| `repository_default_branch_requires_multiple_approvals` | MEDIUM | 615 | 99,7% |
+| `repository_default_branch_requires_conversation_resolution` | MEDIUM | 614 | 99,5% |
+| `repository_secret_scanning_enabled` | HIGH | 613 | 99,4% |
+| `repository_default_branch_requires_codeowners_review` | HIGH | 612 | 99,2% |
+| `repository_default_branch_dismisses_stale_reviews` | HIGH | 611 | 99,0% |
+| `repository_has_codeowners_file` | MEDIUM | 610 | 98,9% |
+| `repository_default_branch_protection_applies_to_admins` | HIGH | 601 | 97,4% |
+| `repository_default_branch_status_checks_required` | HIGH | 561 | 90,9% |
+| `repository_branch_delete_on_merge_enabled` | LOW | 521 | 84,4% |
+| `repository_default_branch_disallows_force_push` | HIGH | 476 | 77,1% |
+| `repository_default_branch_protection_enabled` | HIGH | 473 | 76,7% |
+| `repository_default_branch_deletion_disabled` | MEDIUM | 473 | 76,7% |
+| `repository_public_has_securitymd_file` | LOW | 304 | 49,3% |
+| `repository_inactive_not_archived` | MEDIUM | 267 | 43,3% |
+
+De verdeling is extreem vlak: 460 van de 617 repo's hebben 15, 16 of 17 findings. Er is geen
+handvol probleemrepo's — het geldt vrijwel overal, dus het is beleid dat ontbreekt, geen
+achterstand per project.
+
+### 7.3 Drie ingrepen dekken het grootste deel
+
+1. **Branch protection als organisatie-ruleset.** **Elf** van de zeventien
+   repository-checks gaan over de default branch — samen **6.268 findings**, 68% van het
+   GitHub-totaal. GitHub ondersteunt organisatiebrede rulesets die je één keer definieert
+   en op alle repo's toepast. Laat je signed commits er bewust uit (zie §7.4), dan blijft
+   **5.652** over in één ingreep.
+2. **Secret scanning organisatiebreed aanzetten** (613 repo's, HIGH). Eén instelling onder
+   *Code security and analysis*, met "enable for all repositories" plus "automatically
+   enable for new repositories". Dit is de check met de hoogste directe veiligheidswaarde:
+   het gaat om lekkende credentials in broncode.
+3. **267 inactieve repo's archiveren** (43%). Dat is op zich hygiëne, maar gearchiveerde
+   repo's zijn read-only en vallen grotendeels buiten de resterende checks. Te verifiëren
+   of Prowler ze daarna overslaat — zo ja, verdwijnt hiermee een fors deel van de rest.
+
+### 7.4 Kanttekeningen
+
+- `repository_default_branch_requires_signed_commits` (616) vraagt commit signing. Dat
+  organisatiebreed verplichten zonder voorbereiding (GPG/SSH-sleutels bij iedereen, CI-bots
+  die ook moeten tekenen) breekt workflows. Behandelen als apart traject, niet meenemen in
+  de eerste ruleset.
+- `repository_immutable_releases_enabled` (616) is een relatief nieuwe GitHub-feature;
+  waarschijnlijk staat die nergens aan omdat ze nooit bewust uitgezet is.
+- **Minstens** 304 repo's zijn publiek — dat is het aantal dat
+  `repository_public_has_securitymd_file` vlagt, dus publieke repo's die al een
+  SECURITY.md hebben zitten er niet bij. Voor die publieke helft wegen secret scanning en
+  branch protection zwaarder dan voor de private.
+- Het bestaande actiedocument is gebaseerd op een oudere scan (9.922 findings, 32 checks,
+  582 repo's). Het aantal repo's groeide naar 617, het aantal falende checks daalde van 32
+  naar 19. Het document is dus deels ingehaald en verdient een update na een verse scan.
+
+## 8. Wat er veranderde sinds 2026-09-07
 
 | | 2026-09-07 | 2026-09-21 | Verschil |
 |---|---|---|---|
@@ -338,15 +458,29 @@ De vorige sessie deed het zware werk: 31 → 7 CRITICAL en 284 → 232 HIGH, vri
 door geverifieerde false positives te muten. Sindsdien is er inhoudelijk weinig bewogen,
 en de vier "verdwenen" criticals verdienen scepsis in plaats van een vinkje.
 
+### GitHub, ten opzichte van het actiedocument van mei 2026
+
+| | mei 2026 | juli 2026 | Verschil |
+|---|---|---|---|
+| Findings | 9.922 | 9.201 | −721 |
+| Falende checks | 32 | 19 | **−13** |
+| Repository's | 582 | 617 | +35 |
+| CRITICAL | 1 | **0** | **−1 (echt opgelost)** |
+
+Ondanks 35 repo's erbij daalde het aantal findings, en er verdwenen 13 volledige checks uit
+de faallijst. Daar is dus wél inhoudelijk gewerkt tussen mei en juli — met 2FA als
+duidelijkste resultaat. De GitHub-cijfers van juli zijn intussen wel 71 dagen oud (§2.2),
+dus de huidige stand kan gunstiger zijn dan hier getoond.
+
 ---
 
-## 8. Voorstel van actielijst
+## 9. Voorstel van actielijst
 
 **Blokkerend voor een betrouwbaar beeld**
-1. shared-infra opnieuw laten scannen — eerst uitzoeken waarom de worker de scans niet
-   oppakt sinds de 5.33.1-upgrade. Zolang dit open staat is één van de vier accounts
-   ongemeten, goed voor 790 van de 4.419 bekende findings (18%) — en dat cijfer zegt
-   alleen iets over wat we in juli wisten.
+1. shared-infra **en** de GitHub-provider opnieuw laten scannen — eerst uitzoeken waarom de
+   worker sinds de 5.33.1-upgrade geen scans meer oppakt en waarom er een GitHub-scan in
+   `executing` blijft hangen. Zolang dit open staat zijn twee van de vijf providers
+   ongemeten: samen 9.991 van de 13.620 bekende findings (73%), allemaal juli-data.
 
 **Eigen werk, afrondbaar**
 2. Watervogels-PR #3 laten reviewen en applyen (1 HIGH).
@@ -361,8 +495,18 @@ en de vier "verdwenen" criticals verdienen scepsis in plaats van een vinkje.
 8. Collega's: 3 confused-deputy-roles (shop ×2, rattenapp) + beslissing over socdash
    Lambda@Edge.
 
+**GitHub (§7)**
+9. Repository-creatie beperken tot owners + verified badge aanvragen — twee eenmalige
+   org-instellingen.
+10. Secret scanning organisatiebreed aanzetten, inclusief "enable for new repositories"
+    (613 repo's, hoogste directe veiligheidswaarde).
+11. Branch protection uitrollen als organisatie-ruleset (5.652 findings). Signed commits
+    er bewust buiten houden (616), als apart traject.
+12. 267 inactieve repo's archiveren.
+13. Actiedocument `02-actiedocument-inbo-github.md` actualiseren na een verse scan.
+
 **Grotere trajecten**
-9. IAM-service-accounts → Identity Center/OIDC (40 HIGH).
-10. Read-only rootfs voor riparias (8) en VBP (11).
-11. Regio-ruis opruimen: per check muten buiten eu-west-1, met globale services uitgezonderd (~1.095 findings). Overweeg ongebruikte regio's in AWS te deactiveren.
-12. KMS-encryptie + retentie op CloudWatch-loggroepen structureel in de gedeelde modules.
+14. IAM-service-accounts → Identity Center/OIDC (40 HIGH).
+15. Read-only rootfs voor riparias (8) en VBP (11).
+16. Regio-ruis opruimen: per check muten buiten eu-west-1, met globale services uitgezonderd (~1.095 findings). Overweeg ongebruikte regio's in AWS te deactiveren.
+17. KMS-encryptie + retentie op CloudWatch-loggroepen structureel in de gedeelde modules.
