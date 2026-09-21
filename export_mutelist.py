@@ -19,6 +19,10 @@ Gebruik
     ./venv/bin/python export_mutelist.py                 # schrijft mutelist-prowler.yaml
     ./venv/bin/python export_mutelist.py --stdout        # naar stdout, om te plakken in de UI
     ./venv/bin/python export_mutelist.py --check         # alleen valideren, schrijft niets
+    ./venv/bin/python export_mutelist.py --minimal       # ook zonder Description
+
+`Description` wordt door de API aanvaard (PATCH gaf HTTP 200). Weigert de UI hem toch,
+gebruik dan `--minimal`: dat levert exact de vorm die Prowler op 2026-09-21 opsloeg.
 
 Uploaden gebeurt bewust handmatig: de mutelist is een gedeelde resource die het
 findings-beeld van iedereen beïnvloedt.
@@ -27,14 +31,15 @@ import argparse, copy, datetime, sys
 import yaml
 
 LOKALE_VELDEN = ('Expiration_Date',)   # velden die Prowler niet kent
+MINIMAAL_WEG = ('Expiration_Date', 'Description')   # --minimal: ook Description eruit
 
 
-def strip_lokaal(ml):
+def strip_lokaal(ml, velden=LOKALE_VELDEN):
     out = copy.deepcopy(ml)
     verwijderd = []
     for acct, body in out['Mutelist']['Accounts'].items():
         for chk, spec in (body.get('Checks') or {}).items():
-            for veld in LOKALE_VELDEN:
+            for veld in velden:
                 if veld in spec:
                     verwijderd.append((acct, chk, veld, spec.pop(veld)))
     return out, verwijderd
@@ -59,10 +64,12 @@ def main():
     ap.add_argument('-o', '--output', default='mutelist-prowler.yaml')
     ap.add_argument('--stdout', action='store_true')
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--minimal', action='store_true',
+                    help='strip ook Description; levert exact de vorm die Prowler nu opslaat')
     a = ap.parse_args()
 
     ml = yaml.safe_load(open(a.bron))
-    schoon, verwijderd = strip_lokaal(ml)
+    schoon, verwijderd = strip_lokaal(ml, MINIMAAL_WEG if a.minimal else LOKALE_VELDEN)
 
     for acct, chk, dt, dagen in vervallen(ml):
         staat = 'VERVALLEN' if dagen < 0 else f'nog {dagen} d'
