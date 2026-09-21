@@ -7,11 +7,12 @@ Gebruik:
 De fetch-JSON komt uit fetch_all_fail_findings.py (sleutels: scans, findings).
 De mutelist wordt lokaal toegepast (de Prowler-API doet dat niet).
 """
-import json, sys, collections, fnmatch, yaml
+import json, sys, collections, fnmatch, yaml, datetime
 
 ALIAS = {'347082780157':'shared-infra','632683202044':'dev','625469168093':'uat','800040084629':'prod'}
 ORDER = ['347082780157','632683202044','625469168093','800040084629']
 SEVS  = ['critical','high','medium','low']
+STALE_DAYS = 7   # scan ouder dan dit = verouderd
 
 def parse_uid(uid):
     p = uid.split('-')
@@ -99,14 +100,27 @@ def main():
     P("Gegenereerd via `prowler-scripts/fetch_all_fail_findings.py` + `generate_werkplan.py`.")
     P("Tellingen zijn **na** lokale mutelist-filter (de Prowler-API past de mutelist niet toe).\n")
     P("## Bronnen en scopes\n")
-    P("| Account | UID | Laatste completed scan |")
-    P("|---|---|---|")
-    seen=set()
+    P("| Account | UID | Laatste completed scan | Ouderdom |")
+    P("|---|---|---|---|")
+    seen=set(); ages={}
+    today = datetime.date.today()
     for pid, s in scans.items():
         if s['uid'] in seen: continue
         seen.add(s['uid'])
-        P(f"| inbo-{s['alias'].replace('inbo-','')} | `{s['uid']}` | {s['scan_date'][:10]} |")
-    P("\n> Scans zijn vers (2 dagen oud, 2026-07-12); alle vier de AWS-accounts hebben een completed scan.\n")
+        d = datetime.date.fromisoformat(s['scan_date'][:10])
+        age = (today - d).days
+        ages[s['alias']] = age
+        vlag = "" if age <= STALE_DAYS else " **VEROUDERD**"
+        P(f"| inbo-{s['alias'].replace('inbo-','')} | `{s['uid']}` | {s['scan_date'][:10]} | {age} d{vlag} |")
+    stale = {a: n for a, n in ages.items() if n > STALE_DAYS}
+    if stale:
+        lijst = ", ".join(f"{a} ({n} dagen)" for a, n in sorted(stale.items(), key=lambda x: -x[1]))
+        P(f"\n> **LET OP — niet alle scans zijn vers.** Verouderd (> {STALE_DAYS} dagen): {lijst}. "
+          f"De tellingen voor die account(s) zijn een momentopname van hun laatste completed scan, "
+          f"niet de huidige toestand.\n")
+    else:
+        P(f"\n> Alle {len(seen)} AWS-accounts hebben een completed scan van maximaal "
+          f"{max(ages.values())} dagen oud.\n")
 
     def sevtable(title, d):
         P(f"### {title}\n")
