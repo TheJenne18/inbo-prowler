@@ -17,7 +17,7 @@ toe, `generate_werkplan.py` doet dat lokaal.
 | Onderdrukt via mutelist (verantwoord) | 931 |
 | Ruwe findings uit scan | 5.350 |
 
-Drie zaken die aandacht vragen in het overleg:
+Vier zaken die aandacht vragen in het overleg:
 
 1. **Eén van de vier accounts wordt al 71 dagen niet meer gescand** (`inbo-shared-infra`).
    De cijfers voor dat account zijn een momentopname van 2026-07-12. Dat is een blinde vlek,
