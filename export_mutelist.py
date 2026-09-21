@@ -20,6 +20,12 @@ Gebruik
     ./venv/bin/python export_mutelist.py --stdout        # naar stdout, om te plakken in de UI
     ./venv/bin/python export_mutelist.py --check         # alleen valideren, schrijft niets
     ./venv/bin/python export_mutelist.py --minimal       # ook zonder Description
+    ./venv/bin/python export_mutelist.py --no-wrapper    # zonder de 'Mutelist:'-sleutel
+
+De UI en de API verwachten mogelijk een andere nesting: de API slaat op als
+{"Mutelist": {"Accounts": ...}}. Wikkelt de UI je invoer zelf in "Mutelist", dan
+levert plakken van een bestand dat die sleutel al heeft een dubbele nesting op en
+antwoordt de API met Bad Request. --no-wrapper geeft de variant zonder.
 
 `Description` wordt door de API aanvaard (PATCH gaf HTTP 200). Weigert de UI hem toch,
 gebruik dan `--minimal`: dat levert exact de vorm die Prowler op 2026-09-21 opsloeg.
@@ -66,6 +72,8 @@ def main():
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--minimal', action='store_true',
                     help='strip ook Description; levert exact de vorm die Prowler nu opslaat')
+    ap.add_argument('--no-wrapper', action='store_true',
+                    help="laat de buitenste 'Mutelist:'-sleutel weg; begint bij 'Accounts:'")
     a = ap.parse_args()
 
     ml = yaml.safe_load(open(a.bron))
@@ -83,7 +91,8 @@ def main():
 
     # width hoog houden: een afgebroken Description is geldig YAML maar nodeloos
     # lastig om te vergelijken en te plakken.
-    tekst = yaml.safe_dump(schoon, sort_keys=False, allow_unicode=True,
+    doc = schoon['Mutelist'] if a.no_wrapper else schoon
+    tekst = yaml.safe_dump(doc, sort_keys=False, allow_unicode=True,
                            default_flow_style=False, width=10000)
     if a.stdout:
         sys.stdout.write(tekst)
