@@ -223,8 +223,7 @@ Mutelist:
           - eu-west-1
           Resources:
           - snap-*
-          Description: 122 historische onversleutelde snapshots; apart traject, zie
-            ebs-encryptie-plan.md
+          Description: 122 historische onversleutelde snapshots; apart traject, zie ebs-encryptie-plan.md
         rds_instance_transport_encrypted:
           Regions:
           - eu-west-1

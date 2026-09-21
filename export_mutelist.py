@@ -81,7 +81,10 @@ def main():
         print('OK - bron is geldig; niets geschreven.', file=sys.stderr)
         return
 
-    tekst = yaml.safe_dump(schoon, sort_keys=False, allow_unicode=True, default_flow_style=False)
+    # width hoog houden: een afgebroken Description is geldig YAML maar nodeloos
+    # lastig om te vergelijken en te plakken.
+    tekst = yaml.safe_dump(schoon, sort_keys=False, allow_unicode=True,
+                           default_flow_style=False, width=10000)
     if a.stdout:
         sys.stdout.write(tekst)
     else:
