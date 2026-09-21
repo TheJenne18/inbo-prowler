@@ -205,12 +205,21 @@ overheerste intussen elke HIGH-rapportage, waardoor de 106 overige findings wegv
 ruis.
 
 **Waarom met een vervaldatum.** `Expiration_Date` is een **INBO-lokale uitbreiding** —
-Prowler kent dit veld niet. Dat kan hier, omdat de mutelist nergens naar Prowler geupload
-wordt: `inbo-aws-prowler-terraform` refereert er niet aan en de API past hem niet toe.
-`generate_werkplan.py` doet het filteren lokaal en negeert een mute zodra de datum verstreken
-is. Na 2026-12-21 komen deze 122 findings dus vanzelf terug in het werkplan, zonder dat
-iemand eraan moet denken. Tot die tijd staan ze in de sectie "Tijdelijke mutes" bovenaan het
-werkplan, dus ze zijn niet uit beeld.
+Prowler kent dit veld niet en weigert de hele mutelist ermee:
+
+```
+HTTP 400 — Invalid Mutelist configuration:
+Additional properties are not allowed ('Expiration_Date' was unexpected)
+```
+
+Gebruik daarom `export_mutelist.py` om een uploadbare versie te maken; dat strijkt enkel
+dit veld weg. `Description` blijft behouden — dat accepteert Prowler wél (geverifieerd
+2026-09-21) en het is de enige plek waar in de UI zichtbaar is waaróm iets gemute is.
+
+`generate_werkplan.py` filtert daarnaast lokaal en negeert een mute zodra de datum
+verstreken is. Na 2026-12-21 komen deze 122 findings dus vanzelf terug in het werkplan,
+zonder dat iemand eraan moet denken. Tot die tijd staan ze in de sectie "Tijdelijke mutes"
+bovenaan het werkplan, dus ze zijn niet uit beeld.
 
 > **Let op bij het beoordelen:** deze mute dekt ook *nieuwe* onversleutelde snapshots in
 > shared-infra, want het patroon is `snap-*`. Dat is aanvaardbaar zolang de default-encryptie

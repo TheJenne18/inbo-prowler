@@ -242,12 +242,12 @@ ec2_ebs_snapshots_encrypted:
   Description: '122 historische onversleutelde snapshots; apart traject, zie ebs-encryptie-plan.md'
 ```
 
-`Expiration_Date` is een **INBO-lokale uitbreiding** — Prowler kent dit veld niet. Dat kan,
-omdat de mutelist nergens naar Prowler geupload wordt: `inbo-aws-prowler-terraform`
-refereert er niet aan en de API past hem niet toe. `generate_werkplan.py` filtert lokaal en
-negeert een mute zodra de datum verstreken is. Na 2026-12-21 komen deze findings vanzelf
-terug, zonder dat iemand eraan moet denken. Tot dan staan ze in de sectie
-**"Tijdelijke mutes"** bovenaan `findings-werkplan.md` — onderdrukt, niet onzichtbaar.
+`Expiration_Date` is een **INBO-lokale uitbreiding** — Prowler kent dit veld niet en
+weigert de mutelist ermee (HTTP 400). Upload daarom de uitvoer van `export_mutelist.py`,
+dat enkel dit veld wegstrijkt. `generate_werkplan.py` filtert lokaal en negeert een mute
+zodra de datum verstreken is. Na 2026-12-21 komen deze findings vanzelf terug, zonder dat
+iemand eraan moet denken. Tot dan staan ze in de sectie **"Tijdelijke mutes"** bovenaan
+`findings-werkplan.md` — onderdrukt, niet onzichtbaar.
 
 > **Twee kanttekeningen.** Het patroon is `snap-*`, dus ook *nieuwe* onversleutelde
 > snapshots in shared-infra vallen eronder. Aanvaardbaar zolang default-encryptie in

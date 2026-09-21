@@ -25,10 +25,15 @@ def am(v, ps): return any(fnmatch.fnmatch(v, p) for p in ps)
 def make_muter(ml, vandaag=None):
     """Bouwt de mute-functie en verzamelt de status van tijdelijke mutes.
 
-    `Expiration_Date` is een INBO-lokale uitbreiding: Prowler zelf kent dit veld niet.
-    Dat mag, want de mutelist wordt nergens naar Prowler geupload — `generate_werkplan.py`
-    past hem lokaal toe. Een vervallen mute telt niet meer mee, zodat de findings vanzelf
-    terugkomen in plaats van stilletjes te blijven hangen.
+    `Expiration_Date` is een INBO-lokale uitbreiding: Prowler kent dit veld niet en
+    weigert het met HTTP 400. Gebruik `export_mutelist.py` om een uploadbare versie te
+    maken voor de Prowler-processor.
+
+    Prowler past de mutelist zelf ook toe en zet dan `muted: true` op een finding. Die
+    vlag wordt echter **bij de scan bevroren** en volgt latere wijzigingen aan de mutelist
+    niet. Daarom filtert dit script alsnog lokaal: zo zie je het effect van de huidige
+    mutelist zonder op een nieuwe scan te wachten. Een vervallen mute telt niet meer mee,
+    zodat findings vanzelf terugkomen in plaats van stilletjes te blijven hangen.
     """
     accounts = ml['Mutelist']['Accounts']
     vandaag = vandaag or datetime.date.today()

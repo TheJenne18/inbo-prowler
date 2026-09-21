@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Exporteert mutelist.yaml naar een vorm die Prowler accepteert.
+
+Waarom dit bestaat
+------------------
+`mutelist.yaml` is de bron van waarheid en bevat één INBO-eigen veld dat Prowler niet
+kent: `Expiration_Date`. Prowler's schema staat geen onbekende velden toe en antwoordt met
+
+    HTTP 400 - Invalid Mutelist configuration:
+    Additional properties are not allowed ('Expiration_Date' was unexpected)
+
+Dit script strijkt dat glad: het haalt `Expiration_Date` eruit en laat de rest staan.
+`Description` blijft wél behouden - dat veld accepteert Prowler (empirisch geverifieerd
+op 2026-09-21) en het is de enige plek waar in de Prowler-UI te zien is waarom iets
+gemute is.
+
+Gebruik
+-------
+    ./venv/bin/python export_mutelist.py                 # schrijft mutelist-prowler.yaml
+    ./venv/bin/python export_mutelist.py --stdout        # naar stdout, om te plakken in de UI
+    ./venv/bin/python export_mutelist.py --check         # alleen valideren, schrijft niets
+
+Uploaden gebeurt bewust handmatig: de mutelist is een gedeelde resource die het
+findings-beeld van iedereen beïnvloedt.
+"""
+import argparse, copy, datetime, sys
+import yaml
+
+LOKALE_VELDEN = ('Expiration_Date',)   # velden die Prowler niet kent
+
+
+def strip_lokaal(ml):
+    out = copy.deepcopy(ml)
+    verwijderd = []
+    for acct, body in out['Mutelist']['Accounts'].items():
+        for chk, spec in (body.get('Checks') or {}).items():
+            for veld in LOKALE_VELDEN:
+                if veld in spec:
+                    verwijderd.append((acct, chk, veld, spec.pop(veld)))
+    return out, verwijderd
+
+
+def vervallen(ml, vandaag=None):
+    vandaag = vandaag or datetime.date.today()
+    uit = []
+    for acct, body in ml['Mutelist']['Accounts'].items():
+        for chk, spec in (body.get('Checks') or {}).items():
+            ed = spec.get('Expiration_Date')
+            if not ed:
+                continue
+            dt = ed if isinstance(ed, datetime.date) else datetime.date.fromisoformat(str(ed))
+            uit.append((acct, chk, dt, (dt - vandaag).days))
+    return sorted(uit, key=lambda x: x[2])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('bron', nargs='?', default='mutelist.yaml')
+    ap.add_argument('-o', '--output', default='mutelist-prowler.yaml')
+    ap.add_argument('--stdout', action='store_true')
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+
+    ml = yaml.safe_load(open(a.bron))
+    schoon, verwijderd = strip_lokaal(ml)
+
+    for acct, chk, dt, dagen in vervallen(ml):
+        staat = 'VERVALLEN' if dagen < 0 else f'nog {dagen} d'
+        print(f'  tijdelijke mute: {acct} / {chk} -> {dt} ({staat})', file=sys.stderr)
+    if verwijderd:
+        print(f'  {len(verwijderd)} lokaal veld(en) verwijderd voor Prowler', file=sys.stderr)
+
+    if a.check:
+        print('OK - bron is geldig; niets geschreven.', file=sys.stderr)
+        return
+
+    tekst = yaml.safe_dump(schoon, sort_keys=False, allow_unicode=True, default_flow_style=False)
+    if a.stdout:
+        sys.stdout.write(tekst)
+    else:
+        open(a.output, 'w').write(tekst)
+        print(f'  geschreven naar {a.output}', file=sys.stderr)
+
+
+if __name__ == '__main__':
+    main()
