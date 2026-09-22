@@ -73,18 +73,39 @@ De organisatie zit op het **Team**-plan (170 van 170 seats bezet).
 | `secret_scanning_push_protection_enabled_for_new_repositories` | **false** |
 | `dependabot_alerts_enabled_for_new_repositories` | **false** |
 
-Secret scanning is gratis voor **publieke** repo's. Voor **privérepo's** vereist het GitHub
-Enterprise met Secret Protection — dat zit niet in Team.
+**Publieke repo's: gratis.** Bewezen in de eigen organisatie — `INBOmd` is publiek en heeft
+`secret_scanning: enabled` én `secret_scanning_push_protection: enabled`, terwijl de org op
+Team zit en `advanced_security_enabled_for_new_repositories` op `false` staat. Er komt dus
+geen licentie aan te pas. Het `security_and_analysis`-blok van een publieke repo bevat ook
+geen `code_security`-sleutel; bij een privérepo (`florabank`) staat die er wél.
+
+**Privérepo's: betaald, maar mogelijk al beschikbaar.** Secret Protection is sinds 2025 een
+losse add-on en niet langer Enterprise-only, dus Team kan het bijkopen. Belangrijker: het
+billing-endpoint van deze organisatie meldt dat er al capaciteit is.
+
+```
+GET /orgs/inbo/settings/billing/advanced-security?advanced_security_product=secret_protection
+{"repositories":[], "total_count":0,
+ "total_advanced_security_committers":0,
+ "maximum_advanced_security_committers":47}
+```
+
+**47 committers aan capaciteit, nul in gebruik** — voor zowel `secret_protection` als
+`code_security`. Dat wijst erop dat er al iets beschikbaar is dat ongebruikt blijft.
 
 Van de 611 repo's die de check niet halen:
 
 | | Aantal | Kan het? |
 |---|---|---|
 | Publiek | **301** | ja, gratis, vandaag aan te zetten |
-| Privé | **310** | **nee** — vraagt planupgrade |
+| Privé | **310** | betaald — maar er lijkt capaciteit voor 47 committers te liggen |
 
-Dat maakt secret scanning geen instelling maar een budgetbeslissing. Voor 170 seats is het
-verschil Team → Enterprise + Secret Protection een reële post die je vooraf wil kennen.
+> **Eerst verifiëren in Settings → Billing** wat die 47 precies is. De API geeft de capaciteit,
+> niet de factuur. Gaat het om een bestaande post, dan is secret scanning op de privérepo's
+> misschien al betaald en enkel nooit aangezet. Zo niet, dan is het een budgetbeslissing —
+> de afrekening gaat per *active committer* per maand, niet per repo, dus het aantal van 310
+> repo's zegt weinig over de kosten. Bepalend is hoeveel mensen er maandelijks in privérepo's
+> committen; bij 170 bezette seats is 47 mogelijk te krap.
 
 > **Losse actie, gratis en los van het bovenstaande:** de drie
 > `*_for_new_repositories`-vlaggen staan uit. Dependabot draait nu wel op 584 repo's, maar
@@ -175,12 +196,12 @@ niemand stil.
 |---|---|---|---|
 | 1 | `*_for_new_repositories`-vlaggen aanzetten | voorkomt dat de achterstand teruggroeit | niets |
 | 2 | Repo-creatie beperken tot owners | 1 HIGH | raakt 170 leden — governance-afspraak nodig |
-| 3 | Secret scanning op de 301 publieke repo's | 301 van 611 | niets |
+| 3 | Secret scanning op de 301 publieke repo's | 301 van 611 | niets — bewezen gratis |
 | 4 | Ruleset-test op één repo | bepaalt of §1.2 klopt | half uur |
 | 5 | Zes veilige regels, op de ~305 actieve repo's | tot 3.263 findings | laag |
 | 6 | 265 inactieve repo's archiveren | 267 findings + read-only | overleg met eigenaars |
 | 7 | SECURITY.md in 303 publieke repo's | 303 findings | te automatiseren |
-| 8 | Besluit over Enterprise + Secret Protection | 310 privérepo's | budget |
+| 8 | Uitzoeken wat de 47 Secret Protection-seats zijn, dan privérepo's aanzetten | 310 privérepo's | mogelijk al betaald |
 | 9 | CODEOWNERS uitrollen, daarna pas de review-eis | 610 + 608 | grootste inspanning |
 | 10 | Signed commits als apart traject | 614 | organisatiebreed |
 
