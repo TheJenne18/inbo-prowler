@@ -467,7 +467,21 @@ zijn **19 checks** uitgesmeerd over **617 repository's**. Vermenigvuldig een org
 instelling die ontbreekt met 616 repo's en je hebt 616 findings — één beslissing, niet 616
 problemen. De mutelist raakt dit niet: die is AWS-only, alle 9.201 staan op `muted: false`.
 
-Scan van 2026-07-12: 9.201 FAIL tegenover 2.164 PASS.
+Scan van 2026-07-12: 9.201 FAIL tegenover 2.164 PASS, over **24 gedraaide checks** waarvan
+er 19 falen.
+
+> **Correctie (2026-09-22).** Het actiedocument van mei telde 32 checks. Dertien daarvan
+> staan niet in de juli-scan. Dat is deels echt opgelost en deels een blinde vlek:
+>
+> - **Echt opgelost:** `repository_dependency_scanning_enabled` — **584 PASS, 0 FAIL**.
+>   In mei faalden 376 repo's op Dependabot-alerts. Dat is dus org-breed aangezet.
+> - **Blinde vlek:** alle afzonderlijke GitHub Actions-checks uit het mei-document
+>   (unpinned actions 356, template-injection 180, excessive permissions 162, dangerous
+>   triggers, `GITHUB_ENV`, cache poisoning, artipacked, secrets-inherit) bestaan niet meer
+>   als aparte check. Er is nu één samengestelde `githubactions_workflow_security_scan`, en
+>   die geeft **616 PASS, 0 FAIL**. Dat ~880 findings in één keer verdampen bij een
+>   checkset-wijziging is geen bewijs dat de workflows gehard zijn — waarschijnlijk dekt de
+>   nieuwe check minder. Behandelen als ongemeten, niet als afgerond.
 
 ### 7.1 Wat er op organisatieniveau staat
 
@@ -476,6 +490,7 @@ Scan van 2026-07-12: 9.201 FAIL tegenover 2.164 PASS.
 | `organization_members_mfa_required` | CRITICAL | **PASS** — opgelost sinds mei |
 | `organization_default_repository_permission_strict` | HIGH | PASS |
 | `organization_repository_deletion_limited` | HIGH | PASS |
+| `repository_dependency_scanning_enabled` | HIGH | **PASS** (584) — opgelost sinds mei |
 | `organization_repository_creation_limited` | HIGH | **FAIL** |
 | `organization_verified_badge` | MEDIUM | **FAIL** |
 
