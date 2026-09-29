@@ -27,9 +27,6 @@ Mutelist:
             - '*'
           Resources:
             - '*'
-          Exceptions:
-            Regions:
-              - eu-west-1
         s3_bucket_public_access:
           Regions:
             - eu-west-1
@@ -237,6 +234,11 @@ Mutelist:
             - eu-west-1
           Resources:
             - inbo-utility-shared-infra
+        ec2_securitygroup_allow_ingress_from_internet_to_any_port:
+          Regions:
+            - eu-west-1
+          Resources:
+            - 'sg-042bb0ec5df9a0bf8' # Dit is de Wazuh NLB
     '800040084629':
       Checks:
         ecs_task_definitions_containers_readonly_access:
