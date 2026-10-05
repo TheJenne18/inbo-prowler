@@ -120,7 +120,7 @@ de heredoc in plaats van het te interpoleren:
    op, die de shell in de container expandeert. De heredoc-delimiter `JAAS_EOF` is
    ongequote, dus expansie binnen het blok werkt.
 
-3. Controleer dat de task execution role `secretsmanager:GetSecretValue` heeft op dit
+3. Controleer dat de task execution role `secretsmanager:GetSecretValue` heeft op ditx
    secret plus `kms:Decrypt` op de bijhorende key. Voor de solr-container is dat
    vermoedelijk al geregeld via `var.secrets`; verifieer het voor config-init.
 

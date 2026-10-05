@@ -119,6 +119,7 @@ Mutelist:
             - SnowOrganizationAccount*
             - inbo-biodiversiteitsportaal-developers-role
             - inbo-developers-role
+            - inbo-auditor-role # dit is de auditor role en heeft een 
         iam_inline_policy_allows_privilege_escalation:
           Regions:
             - '*'
@@ -239,6 +240,11 @@ Mutelist:
             - eu-west-1
           Resources:
             - 'sg-042bb0ec5df9a0bf8' # Dit is de Wazuh NLB
+        secretsmanager_automatic_rotation_enabled:
+          Regions:
+            - eu-west-1
+          Resources:
+            - /inbo/utility/rds/mysql/root #is used by multiple old services
     '800040084629':
       Checks:
         ecs_task_definitions_containers_readonly_access:
