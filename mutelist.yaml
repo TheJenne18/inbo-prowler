@@ -64,6 +64,24 @@ Mutelist:
             - '*'
           Resources:
             - bert.huygens@inbo.be
+        iam_user_hardware_mfa_enabled:
+          Regions:
+            - '*'
+          Resources:
+            - inbo-vertigis-ses-smtp-vespawatch-user
+            - inbo-vertigis-ses-smtp-inbo-argisenterprise-user
+            - inbo-vbp-keycloak-email
+            - inbo-vbp-biocache-service-email
+            - inbo-keycloak-smtp-user-auth-inbo-be
+        iam_user_with_temporary_credentials:
+          Regions:
+            - '*'
+          Resources:
+            - inbo-vertigis-ses-smtp-vespawatch-user
+            - inbo-vertigis-ses-smtp-inbo-argisenterprise-user
+            - inbo-vbp-keycloak-email
+            - inbo-vbp-biocache-service-email
+            - inbo-keycloak-smtp-user-auth-inbo-be
         awslambda_function_no_secrets_in_code:
           Regions:
             - eu-west-1

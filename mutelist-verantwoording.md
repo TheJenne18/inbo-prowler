@@ -2,7 +2,7 @@
 
 Dit document beschrijft waarom bepaalde Prowler findings gemute zijn als accepted risk.
 
-Laatst bijgewerkt: 2026-06-02
+Laatst bijgewerkt: 2026-12-14
 
 ---
 
@@ -48,6 +48,10 @@ Laatst bijgewerkt: 2026-06-02
 ### `iam_user_administrator_access_policy`
 **Gemute voor:** `bert.huygens@inbo.be`
 **Reden:** Legacy IAM user met AdministratorAccess. Wordt gemigreerd naar IAM Identity Center. Tijdelijk gemute tot migratie afgerond is.
+
+### `iam_user_hardware_mfa_enabled` / `iam_user_with_temporary_credentials`
+**Gemute voor:** `inbo-vertigis-ses-smtp-vespawatch-user`, `inbo-vertigis-ses-smtp-inbo-argisenterprise-user`, `inbo-vbp-keycloak-email`, `inbo-vbp-biocache-service-email`, `inbo-keycloak-smtp-user-auth-inbo-be`
+**Reden:** Dit zijn SMTP-users voor Amazon SES. SES SMTP werkt enkel met een access key van een IAM-user, want het SMTP-wachtwoord wordt van die sleutel afgeleid. Langlevende credentials zijn dus nodig. MFA is niet van toepassing, omdat deze users geen console-login hebben. Hun policies laten enkel `ses:SendEmail` en `ses:SendRawEmail` toe, beperkt tot de eigen identity of afzender. Ze staan in `inbo-aws-vertigis-terraform`, `inbo-aws-biodiversiteitsportaal-terraform` en `inbo-aws-keycloak-terraform`. De twee vbp-users bestaan in dev, uat en prod; de andere enkel in prod. Sleutelrotatie (`iam_rotate_access_key_90_days`) blijft gemeld.
 
 ### `awslambda_function_no_secrets_in_code`
 **Gemute voor:** `inbo-vbp-biocache-index-management`, `inbo-watina-pressuremeasurement-status-change-function`
