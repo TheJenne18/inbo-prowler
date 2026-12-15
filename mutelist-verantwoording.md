@@ -2,7 +2,7 @@
 
 Dit document beschrijft waarom bepaalde Prowler findings gemute zijn als accepted risk.
 
-Laatst bijgewerkt: 2026-12-14
+Laatst bijgewerkt: 2026-12-15
 
 ---
 
@@ -173,8 +173,10 @@ Laatst bijgewerkt: 2026-12-14
 - **inbo-aws-bodem-etl:2**: Wacht op bevestiging van developer Johan Van de Wauw om te testen en te bevestigen. Mail gestuurd op 2026-04-14.
 
 ### `iam_role_cross_service_confused_deputy_prevention`
-**Gemute voor:** `inbo-waterbirds-*`
-**Reden:** Waterbirds ontwikkeling staat on hold waardoor de resources niet meer gedeployed kunnen worden. Op dev is dit wel in orde.
+**Gemute voor:** `inbo-waterbirds-*`, `AWSBackupDefaultServiceRole`
+**Reden:**
+- `inbo-waterbirds-*`: Waterbirds ontwikkeling staat on hold waardoor de resources niet meer gedeployed kunnen worden. Op dev is dit wel in orde.
+- `AWSBackupDefaultServiceRole`: AWS Backup maakt deze standaardrol aan wanneer iemand in de console de standaardrol kiest. Dat gebeurde op 29/10/2026, en de rol werd daarna één keer gebruikt. Geen enkel backupplan gebruikt ze; onze plannen werken met `inbo-role-aws-backups`, die wel `aws:SourceAccount` heeft. De rol staat niet in Terraform. Wie ze verwijdert, krijgt ze terug zonder condities zodra iemand in de console opnieuw de standaardrol kiest.
 
 ### `s3_bucket_cross_account_access`
 **Gemute voor:** `inbo-meetnetten-prod-export-datawarehouse`, `aloftdata`
@@ -185,3 +187,26 @@ Laatst bijgewerkt: 2026-12-14
 ### `ecs_service_no_assign_public_ip`
 **Gemute voor:** `webdav-service`
 **Reden:** Zie adviezen webdav-service hierboven. Zelfde service in productie-omgeving.
+
+---
+
+## Nog te verantwoorden
+
+Deze regels zijn tussen 2/6 en 5/10/2026 rechtstreeks in de mutelist van Prowler gezet. Ze staan sinds 15/12/2026 ook in `mutelist.yaml`, maar hun reden staat hier nog niet.
+
+**Alle accounts (`*`):**
+- `securityhub_delegated_admin_enabled_all_regions`: alle regions, alle resources
+- `config_delegated_admin_and_org_aggregator_all_regions`: alle regions, alle resources
+- `awslambda_function_no_secrets_in_code`: `inbo-watina-calibration-function`, `inbo-ckan-password-rotation-ec2`, `inbo-waterbirds-password-rotation-dbuser`
+- `awslambda_function_no_secrets_in_variables`: `inbo-watina-pressuremeasurement-status-change-function`, `inbo-vbp-species-lists-api`
+- `ecs_task_definitions_no_environment_secrets`: `inbo-bobo-app:*`, `inbo-inboveg-app:*`, `inbo-keycloak-app:*`, `inbo-vis-app:*`, `inbo-waterbirds-app:*`, `inbo-watina-app:*`
+- `iam_role_cross_account_readonlyaccess_policy`: `inbo-auditor-role`
+- `iam_inline_policy_allows_privilege_escalation`: alle bestaande namen kregen een `*` achteraan; nieuw zijn `inbo-mne-sampling-developers-role*`, `inbo-ckan-developer-role*`, `inbo-ckan-lambda-secret-rotation-role*`, `inbo-vertigis-developer-role*`, `inbo-vertigis-external-siggis-user*`, `inbo-riparias-scheduler*` en `inbo-n2kmonitoring-analytics-role*`
+- `iam_policy_allows_privilege_escalation`: `inbo-developers-policy`, `inbo-bastion-bastion-ssm-policy`, `inbo-auditor-role-boundary`
+
+**Account `347082780157` (inbo-shared-infra):**
+- `ec2_ebs_snapshots_encrypted`: `snap-*`
+- `secretsmanager_automatic_rotation_enabled`: `/inbo/utility/rds/mysql/root`
+- `ec2_securitygroup_allow_ingress_from_internet_to_any_port`: `sg-042bb0ec5df9a0bf8`
+
+**Open verschil:** in Prowler mist `secretsmanager_has_restrictive_resource_policy` de uitzondering voor `*/rds/*` die hierboven beschreven staat. Prowler mute daardoor ook de RDS-secrets.
