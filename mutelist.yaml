@@ -17,6 +17,16 @@ Mutelist:
             - '*'
           Resources:
             - '*'
+        securityhub_delegated_admin_enabled_all_regions:
+          Regions:
+            - '*'
+          Resources:
+            - '*'
+        config_delegated_admin_and_org_aggregator_all_regions:
+          Regions:
+            - '*'
+          Resources:
+            - '*'
         s3_bucket_public_access:
           Regions:
             - eu-west-1
@@ -64,12 +74,33 @@ Mutelist:
             - '*'
           Resources:
             - bert.huygens@inbo.be
+        iam_user_hardware_mfa_enabled:
+          Regions:
+            - '*'
+          Resources:
+            - inbo-vertigis-ses-smtp-vespawatch-user
+            - inbo-vertigis-ses-smtp-inbo-argisenterprise-user
+            - inbo-vbp-keycloak-email
+            - inbo-vbp-biocache-service-email
+            - inbo-keycloak-smtp-user-auth-inbo-be
+        iam_user_with_temporary_credentials:
+          Regions:
+            - '*'
+          Resources:
+            - inbo-vertigis-ses-smtp-vespawatch-user
+            - inbo-vertigis-ses-smtp-inbo-argisenterprise-user
+            - inbo-vbp-keycloak-email
+            - inbo-vbp-biocache-service-email
+            - inbo-keycloak-smtp-user-auth-inbo-be
         awslambda_function_no_secrets_in_code:
           Regions:
             - eu-west-1
           Resources:
             - inbo-vbp-biocache-index-management
             - inbo-watina-pressuremeasurement-status-change-function
+            - inbo-watina-calibration-function
+            - inbo-ckan-password-rotation-ec2
+            - inbo-waterbirds-password-rotation-dbuser
         s3_account_level_public_access_blocks:
           Regions:
             - '*'
@@ -85,12 +116,20 @@ Mutelist:
             - eu-west-1
           Resources:
             - inbo-watina-calibration-function
+            - inbo-watina-pressuremeasurement-status-change-function
+            - inbo-vbp-species-lists-api
         ecs_task_definitions_no_environment_secrets:
           Regions:
             - eu-west-1
           Resources:
             - inbo-bodem-dov-etl:*
             - inbo-watina-dov-etl:*
+            - inbo-bobo-app:*
+            - inbo-inboveg-app:*
+            - inbo-keycloak-app:*
+            - inbo-vis-app:*
+            - inbo-waterbirds-app:*
+            - inbo-watina-app:*
         iam_role_cross_account_readonlyaccess_policy:
           Regions:
             - '*'
@@ -98,20 +137,28 @@ Mutelist:
             - SnowOrganizationAccount*
             - inbo-biodiversiteitsportaal-developers-role
             - inbo-developers-role
+            - inbo-auditor-role
         iam_inline_policy_allows_privilege_escalation:
           Regions:
             - '*'
           Resources:
             - StackSet-CloudHealthRoleUpdate--LambdaExecutionRole-*
-            - inbo-faunabeheer-shinyproxy-wbe-task-role
-            - inbo-faunabeheer-shinyproxy-faunabeheer-task-role
-            - inbo-bodem-role
-            - inbo-aloft-eventbridge-scheduler
-            - BillingConsolePolicyMigratorRole
-            - inbo-watina-github-actions-deploy-lambda-role
-            - inbo-exotenportaal-shinyproxy-task-role
-            - inbo-watina-dov-role
-            - inbo-vbp-pipelines-emr-service-role
+            - inbo-faunabeheer-shinyproxy-wbe-task-role*
+            - inbo-faunabeheer-shinyproxy-faunabeheer-task-role*
+            - inbo-bodem-role*
+            - inbo-aloft-eventbridge-scheduler*
+            - BillingConsolePolicyMigratorRole*
+            - inbo-watina-github-actions-deploy-lambda-role*
+            - inbo-exotenportaal-shinyproxy-task-role*
+            - inbo-watina-dov-role*
+            - inbo-vbp-pipelines-emr-service-role*
+            - inbo-mne-sampling-developers-role*
+            - inbo-ckan-developer-role*
+            - inbo-ckan-lambda-secret-rotation-role*
+            - inbo-vertigis-developer-role*
+            - inbo-vertigis-external-siggis-user*
+            - inbo-riparias-scheduler*
+            - inbo-n2kmonitoring-analytics-role*
         iam_policy_allows_privilege_escalation:
           Regions:
             - '*'
@@ -119,6 +166,9 @@ Mutelist:
             - inbo-vbp-start-pipelines-policy
             - inbo-github-runners-lambda-execution-policy
             - inbo-vbp-additional-dev-permissions
+            - inbo-developers-policy
+            - inbo-bastion-bastion-ssm-policy
+            - inbo-auditor-role-boundary
         ecs_task_definitions_containers_readonly_access:
           Regions:
             - eu-west-1
@@ -192,6 +242,21 @@ Mutelist:
             - eu-west-1
           Resources:
             - inbo-utility-shared-infra
+        ec2_ebs_snapshots_encrypted:
+          Regions:
+            - eu-west-1
+          Resources:
+            - snap-*
+        secretsmanager_automatic_rotation_enabled:
+          Regions:
+            - eu-west-1
+          Resources:
+            - /inbo/utility/rds/mysql/root
+        ec2_securitygroup_allow_ingress_from_internet_to_any_port:
+          Regions:
+            - eu-west-1
+          Resources:
+            - sg-042bb0ec5df9a0bf8
     '800040084629':
       Checks:
         ecs_task_definitions_containers_readonly_access:
@@ -205,6 +270,7 @@ Mutelist:
             - '*'
           Resources:
             - 'inbo-waterbirds-*'
+            - AWSBackupDefaultServiceRole
         s3_bucket_cross_account_access:
           Regions:
             - eu-west-1
