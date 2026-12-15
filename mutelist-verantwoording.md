@@ -208,5 +208,3 @@ Deze regels zijn tussen 2/6 en 5/10/2026 rechtstreeks in de mutelist van Prowler
 - `ec2_ebs_snapshots_encrypted`: `snap-*`
 - `secretsmanager_automatic_rotation_enabled`: `/inbo/utility/rds/mysql/root`
 - `ec2_securitygroup_allow_ingress_from_internet_to_any_port`: `sg-042bb0ec5df9a0bf8`
-
-**Open verschil:** in Prowler mist `secretsmanager_has_restrictive_resource_policy` de uitzondering voor `*/rds/*` die hierboven beschreven staat. Prowler mute daardoor ook de RDS-secrets.
